@@ -1,0 +1,6 @@
+prometheus_download_url: "https://github.com/prometheus/prometheus/releases/download/v2.53.1/prometheus-2.53.1.linux-amd64.tar.gz"
+prometheus_tar_file: "/tmp/prometheus.tar.gz"
+prometheus_install_dir: "/opt"
+prometheus_extract_path: "/opt/prometheus-2.53.1.linux-amd64"
+prometheus_bin_dir: "/usr/local/bin"
+prometheus_service_name: "prometheus"

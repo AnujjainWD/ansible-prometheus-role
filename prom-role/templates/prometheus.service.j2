@@ -1,0 +1,14 @@
+[Unit]
+Description=Prometheus Monitoring
+After=network.target
+
+[Service]
+User={{ prometheus_user }}
+ExecStart={{ prometheus_bin_dir }}/prometheus \
+  --config.file={{ prometheus_config_dir }}/prometheus.yml \
+  --storage.tsdb.path={{ prometheus_data_dir }}/ \
+  --web.listen-address=0.0.0.0:{{ prometheus_port }}
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

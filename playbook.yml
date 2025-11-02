@@ -1,0 +1,5 @@
+- name: Install Prometheus using custom role
+  hosts: tag_Name_ansible_key
+  become: true
+  roles:
+    - prom-role

@@ -1,0 +1,100 @@
+---
+# Create prometheus user and group
+- name: Create prometheus user
+  become: yes
+  ansible.builtin.user:
+    name: prometheus
+    shell: /sbin/nologin
+    system: yes
+
+- name: Create prometheus group
+  become: yes
+  ansible.builtin.group:
+    name: prometheus
+    system: yes
+
+# Install dependencies
+- name: Ensure dependencies are installed
+  become: yes
+  ansible.builtin.package:
+    name: [wget, tar, ufw]
+    state: present
+
+# Download Prometheus
+- name: Download Prometheus
+  become: yes
+  ansible.builtin.get_url:
+    url: "{{ prometheus_download_url }}"
+    dest: "{{ prometheus_tar_file }}"
+    mode: '0644'
+
+# Extract Prometheus
+- name: Extract Prometheus
+  become: yes
+  ansible.builtin.unarchive:
+    src: "{{ prometheus_tar_file }}"
+    dest: "{{ prometheus_install_dir }}"
+    remote_src: yes
+
+# Move binaries
+- name: Move Prometheus binaries
+  become: yes
+  ansible.builtin.command:
+    cmd: mv {{ prometheus_extract_path }}/prometheus {{ prometheus_bin_dir }}/
+  args:
+    creates: "{{ prometheus_bin_dir }}/prometheus"
+
+- name: Move promtool binary
+  become: yes
+  ansible.builtin.command:
+    cmd: mv {{ prometheus_extract_path }}/promtool {{ prometheus_bin_dir }}/
+  args:
+    creates: "{{ prometheus_bin_dir }}/promtool"
+
+# Create Prometheus config directories
+- name: Create Prometheus configuration directory
+  become: yes
+  ansible.builtin.file:
+    path: /etc/prometheus
+    state: directory
+    owner: prometheus
+    group: prometheus
+    mode: '0755'
+
+# Copy Prometheus config
+- name: Copy Prometheus config file
+  become: yes
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: /etc/prometheus/prometheus.yml
+    owner: prometheus
+    group: prometheus
+    mode: '0644'
+
+# Copy service file
+- name: Copy Prometheus service file from template
+  become: yes
+  ansible.builtin.template:
+    src: prometheus.service.j2
+    dest: /etc/systemd/system/{{ prometheus_service_name }}.service
+  notify: restart prometheus
+
+# Allow port 9090 via UFW
+- name: Allow Prometheus port in UFW
+  become: yes
+  ansible.builtin.command: ufw allow 9090/tcp
+  ignore_errors: yes
+
+- name: Enable UFW if not enabled
+  become: yes
+  ansible.builtin.command: ufw enable
+  when: ansible_facts.os_family == "Debian"
+  ignore_errors: yes
+
+# Ensure Prometheus service is started and enabled
+- name: Ensure Prometheus service is started and enabled
+  become: yes
+  ansible.builtin.systemd:
+    name: "{{ prometheus_service_name }}"
+    state: started
+    enabled: yes

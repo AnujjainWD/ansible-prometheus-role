@@ -1,0 +1,12 @@
+plugin: amazon.aws.aws_ec2
+regions:
+  - ap-southeast-1
+filters:
+  tag:Name: ansible-key
+keyed_groups:
+  - prefix: tag
+    key: tags
+hostnames:
+  - ip-address   # ✅ without quotes!
+compose:
+  ansible_user: ubuntu
